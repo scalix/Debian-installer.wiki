@@ -1,5 +1,5 @@
 ## Scalix Web application performance tuning ##
-*Settings from one of our production server*
+*Settings from one of our production server and they can be applied to Debian or Ubuntu*
 
 ----------
 
