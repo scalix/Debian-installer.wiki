@@ -1,5 +1,5 @@
 ## Scalix Web application performance tuning ##
-*Setting from one of our production server*
+*Settings from one of our production server*
 
 ----------
 
