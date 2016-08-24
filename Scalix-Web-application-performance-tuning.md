@@ -40,15 +40,15 @@ No packages marked for update
 ```
  -  Installed Scalix packages
 ```shell
-[root@web indexes]# rpm -qa | grep scalix
-scalix-platform-12.6.0.14857-1.noarch
-scalix-tomcat-connector-12.5.1-14721.rhel7.noarch
-scalix-wireless-12.6.0.14832-1.noarch
-scalix-tomcat-7.0.65-37.noarch
-scalix-swa-12.6.0.14784-1.noarch
-scalix-postgres-12.5.1-14762.noarch
-scalix-sis-12.6.0.15932-1.noarch
-[root@web indexes]#
+[root@web httpd]# rpm -qa | grep scalix
+scalix-platform-12.6.0.15502-1.noarch
+scalix-swa-12.6.0.17713-1.noarch
+scalix-tomcat-connector-12.6.0-14721.rhel7.noarch
+scalix-postgres-12.6.0-15963.noarch
+scalix-tomcat-7.0.70-45.noarch
+scalix-wireless-12.6.0.15589-1.noarch
+scalix-sis-12.6.0.16062-1.noarch
+[root@web httpd]# 
 ```
  -  Memory . 
 ```shell
@@ -75,6 +75,21 @@ KeepAlive off
     MaxConnectionsPerChild   0
 </IfModule>
 ```
+or 
+```plain
+<IfModule mpm_worker_module>
+    ServerLimit             26
+    StartServers            10
+    ThreadLimit          200000
+    MaxRequestsPerChild  200960
+    MinSpareThreads       11750
+    MaxSpareThreads       13500
+    ThreadsPerChild       10000
+    MaxRequestWorkers     10000
+    MaxConnectionsPerChild   0
+</IfModule>
+```
+
  -  HTTPD Worker is enabled [Understanding Apache 2 MPM (worker vs prefork) ](https://www.garron.me/en/blog/apache2-mpm-worker-prefork-php.html)
 ```shell
 [root@web conf.modules.d]# pwd
@@ -101,6 +116,49 @@ LoadModule mpm_worker_module modules/mod_mpm_worker.so
 
 [root@web conf.modules.d]#
 ```
+
+ - System tuning(max opend files ...)
+```shell
+[root@web limits.d]# pwd
+/etc/security/limits.d
+[root@web limits.d]# cat ./20-nproc.conf
+# Default limit for number of user's processes to prevent
+# accidental fork bombs.
+# See rhbz #432903 for reasoning.
+
+*          soft    nproc     4096
+*       soft    nofile  500000
+*       hard    nofile  500000
+root       soft    nproc     unlimited
+[root@web limits.d]# 
+[root@web sysconfig]# cat /etc/sysctl.conf
+....
+fs.file-max = 5000000000
+
+```
+
+Since systemd can ignore settings in system (http://serverfault.com/questions/628610/increasing-nproc-for-processes-launched-by-systemd-on-centos-7)
+
+to httpd systemd service need add 'LimitNOFILE=desired value'
+```plain
+[root@web system]# cat /usr/lib/systemd/system/httpd.service 
+[Unit]
+Description=The Apache HTTP Server
+.....
+
+[Service]
+Type=notify
+EnvironmentFile=/etc/sysconfig/httpd
+ExecStart=/usr/sbin/httpd $OPTIONS -DFOREGROUND
+.....
+LimitNOFILE=500000
+
+[Install]
+WantedBy=multi-user.target
+
+```
+
+
  -   Postgresql tuning (in general memory ~1Gb for postgresql instance). Some settings  set to debug and not needed for real production
 ```diff
 --- /opt/hg/scalix_server/postgresql.conf_saved.2015-07-13_07:07:44	2015-12-24 09:26:21.406683172 +0200
